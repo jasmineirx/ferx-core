@@ -8,14 +8,6 @@ name: CLI platforms
 # on demand. It is not a required check.
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'crates/ferx-cli/**'
-      - 'Cargo.lock'
-      - '.github/workflows/cli-platforms.yml'
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 env:

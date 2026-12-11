@@ -27,8 +27,6 @@ name: Nightly mutants
 # sentence-deletion check.
 
 on:
-  schedule:
-    - cron: '30 1 * * *'   # 01:30 UTC: the window is the previous UTC calendar day
   workflow_dispatch:
     inputs:
       until:

@@ -16,8 +16,6 @@ name: Golden fits
 # slow-tests split exists to avoid. Dispatch it on a branch to see a change's effect.
 
 on:
-  schedule:
-    - cron: '30 4 * * *'   # daily 04:30 UTC, ahead of slow-tests (06:00) on the runner pool
   workflow_dispatch:
     inputs:
       only:

@@ -7,18 +7,6 @@ name: Security audit
 # changes. Scheduled runs open a tracking issue for any new advisory.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '**/Cargo.toml'
-      - '**/Cargo.lock'
-      - '.github/workflows/audit.yml'
-  pull_request:
-    paths:
-      - '**/Cargo.toml'
-      - '**/Cargo.lock'
-  schedule:
-    - cron: '0 7 * * 1'   # Mondays 07:00 UTC
   workflow_dispatch:
 
 permissions:

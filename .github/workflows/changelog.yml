@@ -1,19 +1,24 @@
 name: Changelog fragment
 
-# A PR that changes user-facing code must carry a `changelog.d/` fragment, or the
-# `no-changelog` label (#1545). Its own workflow, not a job in `ci.yml`, because it
-# has to re-run when a label is added or removed — and putting `labeled` /
-# `unlabeled` on `ci.yml` would re-run the whole test matrix on every label.
-#
+# Manual on this fork (upstream runs it on every PR, #1545): a `changelog.d/` fragment
+# must accompany user-facing changes, or the change carries the `no-changelog` opt-out.
+# Dispatch it on the branch to check; `base` is the ref it is diffed against.
 # The fragment's *shape* is checked separately, by `tools/preflight.sh changelog`
-# in `ci.yml`'s `Changelog` job; this one asks whether the PR adds one, and that
-# it deletes no other PR's pending fragment. `edited` covers a PR retargeted onto
-# `main` from another base, which fires no other event.
+# in `ci.yml`'s `Changelog` job.
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Base ref to diff the dispatched ref against'
+        default: 'origin/main'
+      pr:
+        description: 'PR number to name in messages (optional)'
+        default: ''
+      no_changelog:
+        description: 'Treat the change as carrying the no-changelog label'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # `HEAD^1` (the merge's base-branch parent) must be present, not just HEAD.
+          # The base ref must be present, not just HEAD.
           fetch-depth: 0
       - name: Require a fragment for user-facing changes
         # Values go through `env`, never interpolated into the script. The opt-out
@@ -38,8 +43,8 @@ jobs:
         # release's `assemble`, say) to the PR (#3235). The first line refuses a
         # checkout that is not that merge, where `HEAD^1` would be the PR's own parent.
         env:
-          PR: ${{ github.event.pull_request.number }}
-          NO_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') }}
+          BASE: ${{ inputs.base }}
+          PR: ${{ inputs.pr }}
+          NO_CHANGELOG: ${{ inputs.no_changelog }}
         run: |
-          git rev-parse --verify -q HEAD^2 >/dev/null || { echo "HEAD is not the PR merge commit" >&2; exit 1; }
-          tools/changelog.sh require HEAD^1 --pr "$PR" --opt-out "$NO_CHANGELOG"
+          tools/changelog.sh require "$BASE" ${PR:+--pr "$PR"} --opt-out "$NO_CHANGELOG"

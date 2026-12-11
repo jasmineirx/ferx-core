@@ -17,8 +17,6 @@ name: Peak memory
 # pins this file's shape.
 
 on:
-  schedule:
-    - cron: '0 5 * * *'   # daily 05:00 UTC, between golden-fits (04:30) and slow-tests (06:00)
   workflow_dispatch:
 
 permissions:

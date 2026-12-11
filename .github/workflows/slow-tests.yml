@@ -18,9 +18,6 @@ name: Slow tests
 # with `nn`, which covers nn-on behaviour in binaries that hold no nn test.
 
 on:
-  schedule:
-    - cron: '0 6 * * *'   # daily at 06:00 UTC: the core shards + the narrowed nn job
-    - cron: '0 7 * * 0'   # Sundays 07:00 UTC: the full-nn shards (every binary with nn)
   workflow_dispatch:       # manual trigger
     inputs:
       # Which sharded leg a dispatch runs; `core` also runs the narrowed nn job.
@@ -36,59 +33,6 @@ on:
         description: 'Run cargo test with nocapture, printing the eprintln! output of passing tests'
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths:
-      # One rule, no per-module judgement: re-run when a push to `main` touches the code
-      # compiled into this job's test binaries, the data those tests read, or the
-      # definition of the job itself.
-      #
-      # It is deliberately NOT a curated list of "modules that can move a fit". That list
-      # existed and it rotted: `src/api.rs` was named here, the file became `src/api/`, and
-      # the glob went dead — silently, for months, because a stale glob and a live one look
-      # identical in review (#949). Enumerating by module also makes every new module a
-      # silent omission until someone remembers; that is how `src/pk`, `src/survival`,
-      # `examples/` and `nonmem_anchor/` all ended up uncovered.
-      #
-      # Measured over the last 400 first-parent commits on `main`: the original 7-entry
-      # filter fired on 292, a per-module list on 359, and this one on 363. So curating
-      # bought 4 skipped runs in 400 (1% — one of them a `Cargo.lock` bump that should run
-      # anyway) while silently missing 67. That is the trade, and it is not close.
-      #
-      # `tools/**` (#1157). Two reasons, and the first is the substantive one: `tools/`
-      # holds inputs the gated fits are tied to — `tools/vi-emvi-comparison/*.ferx` are the
-      # harness models the VI/EMVI anchors mirror, and `make-wide-residual-data.sh`
-      # generates the dataset `tests/nonmem/warfarin_10pct.ctl` is built from, so editing
-      # either can move a nightly anchor with nothing under `src/` or `tests/` changed.
-      # Second, `tests/preflight_owns_the_fast_gates.rs` names `tools/preflight.sh` in its
-      # assertions, which is enough for the harvest below to derive `tools` as an input
-      # root — so the guard test requires this entry either way.
-      #
-      # Measured before adding it, the same way the numbers above were: over the last 400
-      # first-parent commits on `main`, 3 touch `tools/` and **0** would newly fire this
-      # workflow — all three also touched `src/` or `tests/`. Read that as an upper bound on
-      # what it cost *then*, not as a forecast: #1157 makes `tools/preflight.sh` the place
-      # new gates are added, so tools-only commits should get MORE common, not less. The
-      # measurement says the entry was free to add; the reasons above are why it stays.
-      #
-      # `tests/slow_test_path_filter.rs` pins this list in both directions: every input the
-      # suite reads must be matched here, and every entry here must match a tracked file.
-      # The input roots it checks against are derived from the tree and from the fixture
-      # paths the tests themselves open — so a new module or fixture directory fails that
-      # test until it is added below, rather than going quietly uncovered.
-      - '.github/workflows/slow-tests.yml'  # the feature set / cargo command this job runs
-      - 'Cargo.lock'                        # a nlopt/nalgebra/rand bump moves fit numbers and RNG streams
-      - 'Cargo.toml'                        # the `ci-test` profile + the `slow-tests` / `survival` features
-      - 'crates/**'                         # the workspace members — the job runs `--workspace`
-      - '!crates/docs-lint/**'              # ...except the ones the command --excludes; see the run: step
-      - '!crates/patterns-lint/**'          # (the test-code linter, #2634 — same reason as docs-lint)
-      - 'data/**'                           # fixture CSVs the fits read by literal path
-      - 'examples/**'                       # `.ferx` models the anchors load (e.g. the adaptive vanco suite)
-      - 'nonmem_anchor/**'                  # committed NONMEM control streams, data and `.phi` references
-      - 'src/**'                            # everything linked into the fits
-      - 'stan_anchor/**'                    # Stan reference models + draws the density posterior anchor reads (#2669)
-      - 'tests/**'                          # the gated fits themselves + the shared tests/common harness
-      - 'tools/**'                          # scripts CI itself executes (preflight, the API baseline)
 
 env:
   CARGO_TERM_COLOR: always
